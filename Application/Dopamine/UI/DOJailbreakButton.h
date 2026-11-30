@@ -17,6 +17,9 @@ NS_ASSUME_NONNULL_BEGIN
 @interface DOJailbreakButton : UIView
 
 @property DOActionMenuButton *button;
+@property (nonatomic, strong) UIView *sliderKnob;
+@property (nonatomic, strong) UILabel *sliderLabel;
+@property (nonatomic, strong) NSLayoutConstraint *knobLeadingConstraint;
 @property UIView<DOLogViewProtocol> *logView;
 @property DOPkgManagerPickerView *pkgManagerPickerView;
 

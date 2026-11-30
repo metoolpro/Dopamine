@@ -37,14 +37,14 @@
         UILabel *titleLabel = [[UILabel alloc] init];
         titleLabel.translatesAutoresizingMaskIntoConstraints = NO;
         titleLabel.text = @"ME JailBreak";
-        titleLabel.font = [UIFont systemFontOfSize:34 weight:UIFontWeightBold];
+        titleLabel.font = [UIFont systemFontOfSize:26 weight:UIFontWeightBold];
         titleLabel.textColor = [UIColor whiteColor];
         titleLabel.adjustsFontSizeToFitWidth = YES;
         titleLabel.minimumScaleFactor = 0.7;
         [stackView addArrangedSubview:titleLabel];
 
         [NSLayoutConstraint activateConstraints:@[
-            [titleLabel.heightAnchor constraintEqualToConstant:42],
+            [titleLabel.heightAnchor constraintEqualToConstant:30],
         ]];
 
         //3 - Add our subtitles to our stack

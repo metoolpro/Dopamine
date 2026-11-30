@@ -35,8 +35,83 @@
             [self.button.topAnchor constraintEqualToAnchor:self.topAnchor],
             [self.button.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
         ]];
+
+        // Slide-to-Jailbreak overlay (active when enabled)
+        self.sliderLabel = [[UILabel alloc] init];
+        self.sliderLabel.translatesAutoresizingMaskIntoConstraints = NO;
+        self.sliderLabel.text = @"Slide to Jailbreak";
+        self.sliderLabel.textColor = [UIColor colorWithWhite:1.0 alpha:0.85];
+        self.sliderLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
+        self.sliderLabel.textAlignment = NSTextAlignmentCenter;
+        [self addSubview:self.sliderLabel];
+        [NSLayoutConstraint activateConstraints:@[
+            [self.sliderLabel.leadingAnchor constraintEqualToAnchor:self.leadingAnchor constant:54],
+            [self.sliderLabel.trailingAnchor constraintEqualToAnchor:self.trailingAnchor constant:-16],
+            [self.sliderLabel.centerYAnchor constraintEqualToAnchor:self.centerYAnchor],
+        ]];
+
+        self.sliderKnob = [[UIView alloc] init];
+        self.sliderKnob.translatesAutoresizingMaskIntoConstraints = NO;
+        self.sliderKnob.backgroundColor = [UIColor colorWithRed:1.0 green:0.667 blue:0.0 alpha:1.0];
+        self.sliderKnob.layer.cornerRadius = 11;
+        self.sliderKnob.layer.cornerCurve = kCACornerCurveContinuous;
+        [self addSubview:self.sliderKnob];
+
+        UIImageView *knobIcon = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"chevron.right.2" withConfiguration:[DOGlobalAppearance smallIconImageConfiguration]]];
+        knobIcon.translatesAutoresizingMaskIntoConstraints = NO;
+        knobIcon.tintColor = [UIColor blackColor];
+        [self.sliderKnob addSubview:knobIcon];
+
+        self.knobLeadingConstraint = [self.sliderKnob.leadingAnchor constraintEqualToAnchor:self.leadingAnchor constant:5];
+        [NSLayoutConstraint activateConstraints:@[
+            self.knobLeadingConstraint,
+            [self.sliderKnob.topAnchor constraintEqualToAnchor:self.topAnchor constant:5],
+            [self.sliderKnob.bottomAnchor constraintEqualToAnchor:self.bottomAnchor constant:-5],
+            [self.sliderKnob.widthAnchor constraintEqualToConstant:48],
+            [knobIcon.centerXAnchor constraintEqualToAnchor:self.sliderKnob.centerXAnchor],
+            [knobIcon.centerYAnchor constraintEqualToAnchor:self.sliderKnob.centerYAnchor],
+        ]];
+
+        UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(handleSlidePan:)];
+        [self.sliderKnob addGestureRecognizer:pan];
     }
     return self;
+}
+
+- (void)handleSlidePan:(UIPanGestureRecognizer *)pan
+{
+    if (self.didExpand || !self.enabled)
+        return;
+
+    CGFloat minX = 5.0;
+    CGFloat maxX = MAX(minX, self.bounds.size.width - 48.0 - 5.0);
+    CGPoint translation = [pan translationInView:self];
+
+    if (pan.state == UIGestureRecognizerStateChanged) {
+        CGFloat newX = MIN(maxX, MAX(minX, minX + translation.x));
+        self.knobLeadingConstraint.constant = newX;
+        CGFloat progress = (maxX > minX) ? (newX - minX) / (maxX - minX) : 0.0;
+        self.sliderLabel.alpha = MAX(0.1, 1.0 - progress * 1.2);
+    } else if (pan.state == UIGestureRecognizerStateEnded || pan.state == UIGestureRecognizerStateCancelled) {
+        CGFloat currentX = self.knobLeadingConstraint.constant;
+        CGFloat progress = (maxX > minX) ? (currentX - minX) / (maxX - minX) : 0.0;
+        if (progress >= 0.72) {
+            self.knobLeadingConstraint.constant = maxX;
+            [UIView animateWithDuration:0.15 animations:^{
+                [self layoutIfNeeded];
+                self.sliderKnob.alpha = 0.0;
+                self.sliderLabel.alpha = 0.0;
+            } completion:^(BOOL finished) {
+                [self.button sendActionsForControlEvents:UIControlEventPrimaryActionTriggered];
+            }];
+        } else {
+            self.knobLeadingConstraint.constant = minX;
+            [UIView animateWithDuration:0.3 delay:0 options:UIViewAnimationOptionCurveEaseOut animations:^{
+                [self layoutIfNeeded];
+                self.sliderLabel.alpha = 1.0;
+            } completion:nil];
+        }
+    }
 }
 
 - (void)expandButton:(NSArray<NSLayoutConstraint *> *)constraints
@@ -178,7 +253,10 @@
 
 - (void)setEnabled:(BOOL)enabled
 {
-    self.button.userInteractionEnabled = enabled;
+    self.button.userInteractionEnabled = NO;
+    self.sliderKnob.hidden = !enabled;
+    self.sliderLabel.hidden = !enabled;
+    self.button.alpha = enabled ? 0.0 : 1.0;
     if (enabled) {
         self.alpha = 1.0;
     } else {
@@ -188,7 +266,7 @@
 
 - (BOOL)isEnabled
 {
-    return self.button.userInteractionEnabled;
+    return !self.sliderKnob.hidden;
 }
 
 #pragma mark - Mutex

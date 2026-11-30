@@ -45,11 +45,9 @@
     [self.view addSubview:stackView];
 
 
-    int statusBarHeight = fmax(15, [[UIApplication sharedApplication] keyWindow].safeAreaInsets.top - 20);
-
     [NSLayoutConstraint activateConstraints:@[
-        [stackView.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor constant:statusBarHeight],//-35
-        [stackView.heightAnchor constraintEqualToAnchor:self.view.heightAnchor multiplier:[DOGlobalAppearance isHomeButtonDevice] ? 0.78 : 0.73]
+        [stackView.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:68],
+        [stackView.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-36]
     ]];
 
     if ([[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPad)
@@ -73,42 +71,126 @@
         ]];
     }
 
-    //Header
+    //Top-left Menu Button (Settings, Restart SpringBoard, Reboot Userspace)
+    BOOL jbActive = [[DOEnvironmentManager sharedManager] isJailbroken];
+    UIAction *settingsAction = [UIAction actionWithTitle:DOLocalizedString(@"Menu_Settings_Title") image:[UIImage systemImageNamed:@"gearshape"] identifier:@"settings" handler:^(__kindof UIAction * _Nonnull action) {
+        [self.navigationController pushViewController:[[DOSettingsController alloc] init] animated:YES];
+    }];
+    UIAction *respringAction = [UIAction actionWithTitle:DOLocalizedString(@"Menu_Restart_SpringBoard_Title") image:[UIImage systemImageNamed:@"arrow.clockwise"] identifier:@"respring" handler:^(__kindof UIAction * _Nonnull action) {
+        [self fadeToBlack:^{
+            [[DOEnvironmentManager sharedManager] respring];
+        }];
+    }];
+    UIAction *rebootAction = [UIAction actionWithTitle:DOLocalizedString(@"Menu_Reboot_Userspace_Title") image:[UIImage systemImageNamed:@"arrow.clockwise.circle"] identifier:@"reboot-userspace" handler:^(__kindof UIAction * _Nonnull action) {
+        [self fadeToBlack:^{
+            [[DOEnvironmentManager sharedManager] rebootUserspace];
+        }];
+    }];
+    if (!jbActive) {
+        respringAction.attributes = UIMenuElementAttributesDisabled;
+        rebootAction.attributes = UIMenuElementAttributesDisabled;
+    }
+
+    UIButton *menuBtn = [UIButton buttonWithType:UIButtonTypeSystem];
+    menuBtn.translatesAutoresizingMaskIntoConstraints = NO;
+    menuBtn.backgroundColor = [UIColor colorWithRed:0.08 green:0.08 blue:0.08 alpha:0.85];
+    menuBtn.tintColor = [UIColor colorWithRed:1.0 green:0.667 blue:0.0 alpha:1.0];
+    menuBtn.layer.cornerRadius = 12;
+    menuBtn.layer.cornerCurve = kCACornerCurveContinuous;
+    menuBtn.layer.borderWidth = 1.0;
+    menuBtn.layer.borderColor = [UIColor colorWithRed:1.0 green:0.667 blue:0.0 alpha:0.7].CGColor;
+    [menuBtn setImage:[UIImage systemImageNamed:@"line.3.horizontal" withConfiguration:[DOGlobalAppearance smallIconImageConfiguration]] forState:UIControlStateNormal];
+    menuBtn.showsMenuAsPrimaryAction = YES;
+    menuBtn.menu = [UIMenu menuWithTitle:@"" children:@[settingsAction, respringAction, rebootAction]];
+    [self.view addSubview:menuBtn];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [menuBtn.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:20],
+        [menuBtn.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:12],
+        [menuBtn.widthAnchor constraintEqualToConstant:42],
+        [menuBtn.heightAnchor constraintEqualToConstant:42]
+    ]];
+
+    //Header placed on the same top row next to Menu Button
     DOHeaderView *headerView = [[DOHeaderView alloc] initWithImage: [UIImage imageNamed:@"Dopamine"] subtitles: @[
         [DOGlobalAppearance mainSubtitleString:[[DOEnvironmentManager sharedManager] versionSupportString]],
         [DOGlobalAppearance secondarySubtitleString:@"MEFARM iOS Edition"],
     ]];
-    
-    [stackView addArrangedSubview:headerView];
+    [self.view addSubview:headerView];
 
     [NSLayoutConstraint activateConstraints:@[
-        [headerView.leadingAnchor constraintEqualToAnchor:stackView.leadingAnchor constant:5],
-        [headerView.trailingAnchor constraintEqualToAnchor:stackView.trailingAnchor]
+        [headerView.leadingAnchor constraintEqualToAnchor:menuBtn.trailingAnchor constant:14],
+        [headerView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-20],
+        [headerView.topAnchor constraintEqualToAnchor:menuBtn.topAnchor constant:-2]
     ]];
-    
-    //Action Menu
-    DOActionMenuView *actionView = [[DOActionMenuView alloc] initWithActions:@[
-        [UIAction actionWithTitle:DOLocalizedString(@"Menu_Settings_Title") image:[UIImage systemImageNamed:@"gearshape" withConfiguration:[DOGlobalAppearance smallIconImageConfiguration]] identifier:@"settings" handler:^(__kindof UIAction * _Nonnull action) {
-            [self.navigationController pushViewController:[[DOSettingsController alloc] init] animated:YES];
-        }],
-        [UIAction actionWithTitle:DOLocalizedString(@"Menu_Restart_SpringBoard_Title") image:[UIImage systemImageNamed:@"arrow.clockwise" withConfiguration:[DOGlobalAppearance smallIconImageConfiguration]] identifier:@"respring" handler:^(__kindof UIAction * _Nonnull action) {
-            [self fadeToBlack:^{
-                [[DOEnvironmentManager sharedManager] respring];
-            }];
-        }],
-        [UIAction actionWithTitle:DOLocalizedString(@"Menu_Reboot_Userspace_Title") image:[UIImage systemImageNamed:@"arrow.clockwise.circle" withConfiguration:[DOGlobalAppearance smallIconImageConfiguration]] identifier:@"reboot-userspace" handler:^(__kindof UIAction * _Nonnull action) {
-            [self fadeToBlack:^{
-                [[DOEnvironmentManager sharedManager] rebootUserspace];
-            }];
-        }]
-    ] delegate:self];
-    
-    [stackView addArrangedSubview: actionView];
+
+    //Center Showcase Card (Logo + Status)
+    BOOL isJailbroken = [[DOEnvironmentManager sharedManager] isJailbroken] || [[DOEnvironmentManager sharedManager] isJailbrokenWithOtherJailbreak];
+    BOOL isSupported = [[DOEnvironmentManager sharedManager] isSupported];
+
+    UIView *centerCard = [[UIView alloc] init];
+    centerCard.translatesAutoresizingMaskIntoConstraints = NO;
+    centerCard.backgroundColor = [UIColor colorWithRed:0.08 green:0.08 blue:0.08 alpha:0.75];
+    centerCard.layer.cornerRadius = 22;
+    centerCard.layer.cornerCurve = kCACornerCurveContinuous;
+    centerCard.layer.borderWidth = 1.0;
+    centerCard.layer.borderColor = [UIColor colorWithRed:1.0 green:0.667 blue:0.0 alpha:0.55].CGColor;
+    [self.view addSubview:centerCard];
+
+    UIImageView *centerIcon = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"MECenterLogo"]];
+    centerIcon.translatesAutoresizingMaskIntoConstraints = NO;
+    centerIcon.contentMode = UIViewContentModeScaleAspectFill;
+    centerIcon.layer.cornerRadius = 22;
+    centerIcon.layer.cornerCurve = kCACornerCurveContinuous;
+    centerIcon.layer.masksToBounds = YES;
+    centerIcon.layer.borderWidth = 1.5;
+    centerIcon.layer.borderColor = [UIColor colorWithRed:1.0 green:0.667 blue:0.0 alpha:0.85].CGColor;
+    [centerCard addSubview:centerIcon];
+
+    UILabel *statusLabel = [[UILabel alloc] init];
+    statusLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    statusLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+    statusLabel.textAlignment = NSTextAlignmentCenter;
+    if (isJailbroken) {
+        statusLabel.text = @"Status: Jailbroken";
+        statusLabel.textColor = [UIColor colorWithRed:0.29 green:0.87 blue:0.50 alpha:1.0];
+    } else if (isSupported) {
+        statusLabel.text = @"Status: Ready to Jailbreak";
+        statusLabel.textColor = [UIColor colorWithRed:1.0 green:0.667 blue:0.0 alpha:1.0];
+    } else {
+        statusLabel.text = @"Status: Unsupported iOS";
+        statusLabel.textColor = [UIColor colorWithRed:0.97 green:0.44 blue:0.44 alpha:1.0];
+    }
+    [centerCard addSubview:statusLabel];
+
+    UILabel *deviceSubLabel = [[UILabel alloc] init];
+    deviceSubLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    deviceSubLabel.text = @"Rootless  •  ElleKit  •  MEFARM";
+    deviceSubLabel.font = [UIFont systemFontOfSize:12 weight:UIFontWeightMedium];
+    deviceSubLabel.textColor = [UIColor colorWithWhite:1.0 alpha:0.6];
+    deviceSubLabel.textAlignment = NSTextAlignmentCenter;
+    [centerCard addSubview:deviceSubLabel];
 
     [NSLayoutConstraint activateConstraints:@[
-        [actionView.leadingAnchor constraintEqualToAnchor:stackView.leadingAnchor],
-        [actionView.trailingAnchor constraintEqualToAnchor:stackView.trailingAnchor],
+        [centerCard.leadingAnchor constraintEqualToAnchor:stackView.leadingAnchor],
+        [centerCard.trailingAnchor constraintEqualToAnchor:stackView.trailingAnchor],
+        [centerCard.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor constant:-10],
+        [centerIcon.topAnchor constraintEqualToAnchor:centerCard.topAnchor constant:26],
+        [centerIcon.centerXAnchor constraintEqualToAnchor:centerCard.centerXAnchor],
+        [centerIcon.widthAnchor constraintEqualToConstant:104],
+        [centerIcon.heightAnchor constraintEqualToConstant:104],
+        [statusLabel.topAnchor constraintEqualToAnchor:centerIcon.bottomAnchor constant:16],
+        [statusLabel.leadingAnchor constraintEqualToAnchor:centerCard.leadingAnchor constant:16],
+        [statusLabel.trailingAnchor constraintEqualToAnchor:centerCard.trailingAnchor constant:-16],
+        [deviceSubLabel.topAnchor constraintEqualToAnchor:statusLabel.bottomAnchor constant:6],
+        [deviceSubLabel.leadingAnchor constraintEqualToAnchor:centerCard.leadingAnchor constant:16],
+        [deviceSubLabel.trailingAnchor constraintEqualToAnchor:centerCard.trailingAnchor constant:-16],
+        [deviceSubLabel.bottomAnchor constraintEqualToAnchor:centerCard.bottomAnchor constant:-24]
     ]];
+
+    UIView *spacerView = [[UIView alloc] init];
+    spacerView.translatesAutoresizingMaskIntoConstraints = NO;
+    [stackView addArrangedSubview:spacerView];
     
     
     UIView *buttonPlaceHolder = [[UIView alloc] init];
@@ -119,9 +201,6 @@
     ]];
     
     //Jailbreak Button
-    BOOL isJailbroken = [[DOEnvironmentManager sharedManager] isJailbroken] || [[DOEnvironmentManager sharedManager] isJailbrokenWithOtherJailbreak];
-    BOOL isSupported = [[DOEnvironmentManager sharedManager] isSupported];
-
     NSString *jailbreakButtonTitle = [self jailbreakButtonTitle];
         
     UIImage *jailbreakButtonImage;
@@ -131,12 +210,15 @@
         jailbreakButtonImage = [UIImage systemImageNamed:@"lock.slash" withConfiguration:[DOGlobalAppearance smallIconImageConfiguration]];
     
     self.jailbreakBtn = [[DOJailbreakButton alloc] initWithAction: [UIAction actionWithTitle:jailbreakButtonTitle image:jailbreakButtonImage identifier:@"jailbreak" handler:^(__kindof UIAction * _Nonnull action) {
-        [actionView hide];
+        menuBtn.userInteractionEnabled = NO;
         [self.jailbreakBtn expandButton: self.jailbreakButtonConstraints];
 
         self.updateButton.userInteractionEnabled = NO;
         [UIView animateWithDuration:0.75 delay:0 usingSpringWithDamping:0.9 initialSpringVelocity:2.0  options: UIViewAnimationOptionCurveEaseInOut animations:^{
             [headerView setTransform:CGAffineTransformMakeTranslation(0, -25)];
+            menuBtn.alpha = 0;
+            centerCard.alpha = 0;
+            centerCard.transform = CGAffineTransformMakeScale(0.9, 0.9);
             self.updateButton.alpha = 0;
         } completion:nil];
         

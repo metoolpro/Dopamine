@@ -6,17 +6,17 @@
 		<key>key</key>
 		<string>default</string>
 		<key>name</key>
-		<string>Dopamine</string>
+		<string>MEFARM Dark &amp; Gold</string>
 		<key>image</key>
 		<string>Background_Green.jpg</string>
 		<key>actionMenuColor</key>
-		<string>723f3f3f</string>
+		<string>D9141414</string>
 		<key>windowColor</key>
-		<string>994c4c4c</string>
+		<string>E60D0D0D</string>
 		<key>blur</key>
-		<integer>18</integer>
+		<integer>20</integer>
 		<key>titleShadow</key>
-		<false/>
+		<true/>
 	</dict>
 	<dict>
 		<key>key</key>

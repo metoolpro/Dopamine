@@ -22,6 +22,8 @@
         self.layer.cornerRadius = 14;
         self.layer.masksToBounds = YES;
         self.layer.cornerCurve = kCACornerCurveContinuous;
+        self.layer.borderWidth = 1.0;
+        self.layer.borderColor = [UIColor colorWithRed:1.0 green:0.667 blue:0.0 alpha:0.65].CGColor;
     }
     return self;
 }

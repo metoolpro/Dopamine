@@ -33,15 +33,18 @@
             [stackView.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
         ]];
 
-        //1 - Add the logo to our stack
-        self.logoView = [[UIImageView alloc] init];
-        self.logoView.translatesAutoresizingMaskIntoConstraints = NO;
-        self.logoView.image = [image imageWithAlignmentRectInsets:UIEdgeInsetsMake(7, 0, -7, 0)];
-        [stackView addArrangedSubview:self.logoView];
+        //1 - Add the ME JailBreak title to our stack
+        UILabel *titleLabel = [[UILabel alloc] init];
+        titleLabel.translatesAutoresizingMaskIntoConstraints = NO;
+        titleLabel.text = @"ME JailBreak";
+        titleLabel.font = [UIFont systemFontOfSize:34 weight:UIFontWeightBold];
+        titleLabel.textColor = [UIColor whiteColor];
+        titleLabel.adjustsFontSizeToFitWidth = YES;
+        titleLabel.minimumScaleFactor = 0.7;
+        [stackView addArrangedSubview:titleLabel];
 
         [NSLayoutConstraint activateConstraints:@[
-            [self.logoView.heightAnchor constraintEqualToConstant:40],
-            [self.logoView.widthAnchor constraintEqualToAnchor:self.logoView.heightAnchor multiplier:image.size.width / image.size.height],
+            [titleLabel.heightAnchor constraintEqualToConstant:42],
         ]];
 
         //3 - Add our subtitles to our stack

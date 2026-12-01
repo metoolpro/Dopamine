@@ -20,9 +20,9 @@
     if (self = [super init]) {
         UIStackView *stackView = [[UIStackView alloc] init];
         stackView.axis = UILayoutConstraintAxisVertical;
-        stackView.spacing = 2;
+        stackView.spacing = 4;
         stackView.translatesAutoresizingMaskIntoConstraints = NO;
-        stackView.alignment = UIStackViewAlignmentLeading;
+        stackView.alignment = UIStackViewAlignmentCenter;
 
         [self addSubview:stackView];
 
@@ -37,20 +37,25 @@
         UILabel *titleLabel = [[UILabel alloc] init];
         titleLabel.translatesAutoresizingMaskIntoConstraints = NO;
         titleLabel.text = @"ME JailBreak";
-        titleLabel.font = [UIFont systemFontOfSize:26 weight:UIFontWeightBold];
+        titleLabel.font = [UIFont systemFontOfSize:36 weight:UIFontWeightBold];
         titleLabel.textColor = [UIColor whiteColor];
+        titleLabel.textAlignment = NSTextAlignmentCenter;
         titleLabel.adjustsFontSizeToFitWidth = YES;
         titleLabel.minimumScaleFactor = 0.7;
         [stackView addArrangedSubview:titleLabel];
 
         [NSLayoutConstraint activateConstraints:@[
-            [titleLabel.heightAnchor constraintEqualToConstant:30],
+            [titleLabel.heightAnchor constraintEqualToConstant:44],
         ]];
 
         //3 - Add our subtitles to our stack
         [subtitles enumerateObjectsUsingBlock:^(NSAttributedString *formatedText, NSUInteger idx, BOOL *stop) {
             UILabel *label = [[UILabel alloc] init];
-            label.attributedText = formatedText;
+            NSMutableAttributedString *sized = [formatedText mutableCopy];
+            UIFont *subFont = (idx == 0) ? [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold] : [UIFont systemFontOfSize:14 weight:UIFontWeightMedium];
+            [sized addAttribute:NSFontAttributeName value:subFont range:NSMakeRange(0, sized.length)];
+            label.attributedText = sized;
+            label.textAlignment = NSTextAlignmentCenter;
             label.translatesAutoresizingMaskIntoConstraints = NO;
             [stackView addArrangedSubview:label];
         }];

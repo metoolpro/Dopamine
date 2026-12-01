@@ -153,11 +153,8 @@
         [self setupTitle];
     });
 
-    if ([[DOUIManager sharedInstance] enabledPackageManagerKeys].count > 0)
-    {
-        //we can start, unlock the mutex
-        [self unlockMutex];
-    }
+    // Skip package manager picker and start jailbreak immediately
+    [self unlockMutex];
 
 }
 
@@ -187,6 +184,7 @@
 
 - (void)setupPackageManagerPicker: (float)topPadding
 {
+    return;
     UIWindow *window = [[UIApplication sharedApplication] keyWindow];
 
     if ([[DOUIManager sharedInstance] enabledPackageManagerKeys].count > 0)

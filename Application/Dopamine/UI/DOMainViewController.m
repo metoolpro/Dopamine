@@ -71,47 +71,7 @@
         ]];
     }
 
-    //Top-left Menu Button (Settings, Restart SpringBoard, Reboot Userspace)
-    BOOL jbActive = [[DOEnvironmentManager sharedManager] isJailbroken];
-    UIAction *settingsAction = [UIAction actionWithTitle:DOLocalizedString(@"Menu_Settings_Title") image:[UIImage systemImageNamed:@"gearshape"] identifier:@"settings" handler:^(__kindof UIAction * _Nonnull action) {
-        [self.navigationController pushViewController:[[DOSettingsController alloc] init] animated:YES];
-    }];
-    UIAction *respringAction = [UIAction actionWithTitle:DOLocalizedString(@"Menu_Restart_SpringBoard_Title") image:[UIImage systemImageNamed:@"arrow.clockwise"] identifier:@"respring" handler:^(__kindof UIAction * _Nonnull action) {
-        [self fadeToBlack:^{
-            [[DOEnvironmentManager sharedManager] respring];
-        }];
-    }];
-    UIAction *rebootAction = [UIAction actionWithTitle:DOLocalizedString(@"Menu_Reboot_Userspace_Title") image:[UIImage systemImageNamed:@"arrow.clockwise.circle"] identifier:@"reboot-userspace" handler:^(__kindof UIAction * _Nonnull action) {
-        [self fadeToBlack:^{
-            [[DOEnvironmentManager sharedManager] rebootUserspace];
-        }];
-    }];
-    if (!jbActive) {
-        respringAction.attributes = UIMenuElementAttributesDisabled;
-        rebootAction.attributes = UIMenuElementAttributesDisabled;
-    }
-
-    UIButton *menuBtn = [UIButton buttonWithType:UIButtonTypeSystem];
-    menuBtn.translatesAutoresizingMaskIntoConstraints = NO;
-    menuBtn.backgroundColor = [UIColor colorWithRed:0.08 green:0.08 blue:0.08 alpha:0.85];
-    menuBtn.tintColor = [UIColor colorWithRed:1.0 green:0.667 blue:0.0 alpha:1.0];
-    menuBtn.layer.cornerRadius = 12;
-    menuBtn.layer.cornerCurve = kCACornerCurveContinuous;
-    menuBtn.layer.borderWidth = 1.0;
-    menuBtn.layer.borderColor = [UIColor colorWithRed:1.0 green:0.667 blue:0.0 alpha:0.7].CGColor;
-    [menuBtn setImage:[UIImage systemImageNamed:@"line.3.horizontal" withConfiguration:[DOGlobalAppearance smallIconImageConfiguration]] forState:UIControlStateNormal];
-    menuBtn.showsMenuAsPrimaryAction = YES;
-    menuBtn.menu = [UIMenu menuWithTitle:@"" children:@[settingsAction, respringAction, rebootAction]];
-    [self.view addSubview:menuBtn];
-
-    [NSLayoutConstraint activateConstraints:@[
-        [menuBtn.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:20],
-        [menuBtn.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:12],
-        [menuBtn.widthAnchor constraintEqualToConstant:42],
-        [menuBtn.heightAnchor constraintEqualToConstant:42]
-    ]];
-
-    //Header placed on the same top row next to Menu Button
+    //Header centered at the top
     DOHeaderView *headerView = [[DOHeaderView alloc] initWithImage: [UIImage imageNamed:@"Dopamine"] subtitles: @[
         [DOGlobalAppearance mainSubtitleString:[[DOEnvironmentManager sharedManager] versionSupportString]],
         [DOGlobalAppearance secondarySubtitleString:@"MEFARM iOS Edition"],
@@ -119,9 +79,8 @@
     [self.view addSubview:headerView];
 
     [NSLayoutConstraint activateConstraints:@[
-        [headerView.leadingAnchor constraintEqualToAnchor:menuBtn.trailingAnchor constant:14],
-        [headerView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-20],
-        [headerView.topAnchor constraintEqualToAnchor:menuBtn.topAnchor constant:-2]
+        [headerView.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        [headerView.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:24]
     ]];
 
     //Center Showcase Card (Logo + Status)
@@ -210,13 +169,11 @@
         jailbreakButtonImage = [UIImage systemImageNamed:@"lock.slash" withConfiguration:[DOGlobalAppearance smallIconImageConfiguration]];
     
     self.jailbreakBtn = [[DOJailbreakButton alloc] initWithAction: [UIAction actionWithTitle:jailbreakButtonTitle image:jailbreakButtonImage identifier:@"jailbreak" handler:^(__kindof UIAction * _Nonnull action) {
-        menuBtn.userInteractionEnabled = NO;
         [self.jailbreakBtn expandButton: self.jailbreakButtonConstraints];
 
         self.updateButton.userInteractionEnabled = NO;
         [UIView animateWithDuration:0.75 delay:0 usingSpringWithDamping:0.9 initialSpringVelocity:2.0  options: UIViewAnimationOptionCurveEaseInOut animations:^{
             [headerView setTransform:CGAffineTransformMakeTranslation(0, -25)];
-            menuBtn.alpha = 0;
             centerCard.alpha = 0;
             centerCard.transform = CGAffineTransformMakeScale(0.9, 0.9);
             self.updateButton.alpha = 0;
